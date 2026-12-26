@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>YT Player</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f6f6fa;color:#171717;padding-bottom:76px}
+header{height:65px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 16px;position:sticky;top:0;z-index:30;box-shadow:0 1px 5px #ddd}
+.logo{font-size:23px;font-weight:bold;display:flex;align-items:center;gap:8px}
+.logo-mark{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:#e60000;color:#fff!important;font-size:17px;box-shadow:0 2px 7px #e6000040}
+button{cursor:pointer}.iconbtn{border:0;background:none;font-size:23px;padding:8px}
+.search{display:flex;gap:8px;padding:15px}.search input{flex:1;min-width:0;padding:14px;border:1px solid #ddd;border-radius:12px;font-size:15px}
+.red{background:#e60000;color:white;border:0;border-radius:10px;padding:12px 17px}
+.hero{margin:0 15px;padding:25px;background:linear-gradient(120deg,#e00000,#161616);color:white;border-radius:17px}
+.hero h2{font-size:25px;margin-bottom:10px}.hero p{line-height:1.5}
+.categories{display:flex;gap:10px;padding:15px;overflow-x:auto}
+.cat{min-width:80px;padding:16px 8px;color:white;border:0;border-radius:13px;background:#e60000;font-weight:bold}
+.cat:nth-child(2){background:#673ab7}.cat:nth-child(3){background:#168c52}.cat:nth-child(4){background:#ed7900}.cat:nth-child(5){background:#222}
+h3{margin:17px 15px}
+#videos,#uploadedVideos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}
+.video{background:white;border-radius:13px;overflow:hidden;box-shadow:0 2px 8px #ddd;min-width:0}
+.video img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;cursor:pointer}
+.video h4{padding:9px;font-size:14px;line-height:1.4}.video p{padding:0 9px 8px;color:#777;font-size:12px}
+.video button{margin:0 9px 10px;padding:9px;border:0;border-radius:8px;background:#ffecec;color:red;font-weight:bold}
+.page{display:none}.page.active{display:block}
+#watchPage{background:#f6f6fa;min-height:100vh}
+.back{display:flex;align-items:center;gap:12px;padding:13px 16px;background:white;border:0;font-size:16px;width:100%;text-align:left;color:#222;font-weight:bold;box-shadow:0 1px 4px #ddd}
+.back .back-arrow{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#f1f1f1;color:#e60000;font-size:25px;font-weight:700}
+.player{width:100%;aspect-ratio:16/9;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+#iframeContainer{width:100%;height:100%}.player iframe{display:block;width:100%;height:100%;border:0;background:#000}
+#player:fullscreen{width:100vw;height:100vh;max-width:none;aspect-ratio:auto;background:#000}
+#player:fullscreen #iframeContainer,#player:fullscreen iframe{width:100%;height:100%}
+.watchinfo{padding:15px;background:white}.watchinfo h2{font-size:18px;margin-bottom:8px}
+.meta{color:#777;font-size:13px;margin:8px 0}
+.actions{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+.actions button{border:0;background:#eee;padding:10px 13px;border-radius:20px;white-space:nowrap}
+.channel{display:flex;align-items:center;justify-content:space-between;padding:15px;background:white;margin-top:8px}
+.channelname{font-weight:bold}.subscribe{background:red;color:white;border:0;padding:11px 15px;border-radius:20px}
+#suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}
+#settings{display:none;padding:18px;background:white;margin:15px;border-radius:14px}
+#settings input,#settings textarea{display:block;width:100%;padding:13px;margin:10px 0;border:1px solid #ddd;border-radius:9px;font:inherit}
+#settings h3{margin:16px 0 8px}
+.key-note{font-size:12px;color:#777;line-height:1.5;margin:10px 0}
+.status{text-align:center;padding:20px;color:#777;grid-column:1/-1}
+nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #ddd;display:flex;justify-content:space-around;padding:10px 0;z-index:40}
+nav button{background:none;border:0;font-size:12px}nav button span{display:block;font-size:20px;margin-bottom:4px}nav button.selected{color:red}
+.settings-btn{margin:5px 0}
+#miniDock{display:none;position:fixed;right:10px;bottom:82px;width:min(46vw,220px);aspect-ratio:16/9;background:#000;border:2px solid white;border-radius:10px;overflow:hidden;z-index:50;box-shadow:0 3px 15px #555}
+#miniDock iframe{width:100%;height:100%;border:0}
+#miniDock .miniClose{position:absolute;right:3px;top:3px;background:#000b;color:white;border:0;border-radius:50%;padding:4px 7px;z-index:2}
+#miniDock .miniExpand{position:absolute;left:3px;top:3px;background:#000b;color:white;border:0;border-radius:6px;padding:5px;z-index:2;font-size:11px}
+.small-note{font-size:12px;color:#777;line-height:1.5;margin:8px 0}
+@media(max-width:350px){#videos,#uploadedVideos,#suggestions{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo"><span class="logo-mark">▶</span> YT Player</div>
+ <div><button class="iconbtn" onclick="goHome()" aria-label="Home">⌂</button><button class="iconbtn" onclick="toggleSettings()" aria-label="Settings">⚙️</button></div>
+</header>
+
+<main id="homePage" class="page active">
+ <div class="search"><input id="query" placeholder="ভিডিও সার্চ করুন..." autocomplete="off"><button class="red" onclick="searchVideos()">🔍</button></div>
+ <section class="hero">
+  <h2 id="heroTitle">YouTube Entertainment</h2>
+  <p id="heroText">আপনার পছন্দের ভিডিও খুঁজুন এবং অ্যাপের ভেতরেই দেখুন!</p><br>
+  <button class="red" onclick="quickSearch('Bangla Natok')">Watch Now ▶</button>
+ </section>
+ <div class="categories">
+  <button class="cat" onclick="quickSearch('Bangla Natok')">▶<br>নাটক</button>
+  <button class="cat" onclick="quickSearch('Bangla Movie')">🎬<br>মুভি</button>
+  <button class="cat" onclick="quickSearch('Bangla Music')">🎵<br>গান</button>
+  <button class="cat" onclick="quickSearch('Bangla Comedy')">😂<br>কমেডি</button>
+  <button class="cat" onclick="quickSearch('Bangla Drama')">📺<br>ভিডিও</button>
+ </div>
+ <h3>☁️ আপলোড করা ভিডিও</h3>
+ <div id="uploadedVideos"><div class="status">Firebase থেকে ভিডিও লোড হচ্ছে...</div></div>
+ <h3>🔥 Trending Videos</h3>
+ <div id="videos"><div class="status">Settings থেকে YouTube API Key যোগ করুন।</div></div>
+ <p id="message" class="status"></p>
+</main>
+
+<section id="watchPage" class="page">
+ <button class="back" onclick="goHome()" aria-label="Back to home"><span class="back-arrow">←</span><span>ফিরে যান</span></button>
+ <div class="player" id="player"><div id="iframeContainer"></div></div>
+ <div class="watchinfo">
+  <h2 id="watchTitle">ভিডিওর নাম</h2><div class="meta" id="watchMeta">YouTube Video</div>
+  <div class="actions">
+   <button onclick="openYouTube()">▶ YouTube</button>
+   <button onclick="shareVideo()">↗ Share</button>
+   <button onclick="fullscreen()">⛶ Fullscreen</button>
+   <button onclick="toggleMini()">▣ শর্টকাট / Mini Player</button>
+  </div>
+  <p class="small-note">Mini Player চাপলে ভিডিওটি ছোট ভাসমান উইন্ডোতে থাকবে। এটি এই পেজের ভেতরে ভাসবে; অন্য অ্যাপের ওপর সব ফোনে দেখা যাবে না।</p>
+ </div>
+ <div class="channel"><div><div class="channelname" id="channelTitle">YouTube Channel</div><small>YouTube Channel</small></div><button class="subscribe" onclick="openYouTube()">Subscribe</button></div>
+ <h3>▶ পরবর্তী ভিডিও</h3><div id="suggestions"></div>
+</section>
+
+<section id="settings">
+ <h3>🔒 Settings</h3>
+ <p class="key-note">Settings পাসওয়ার্ড দিয়ে খোলে। এটি শুধু সাধারণ UI লক; HTML ফাইল দেখা গেলে পাসওয়ার্ডও দেখা সম্ভব।</p>
+ <h3>▶ YouTube API Settings</h3>
+ <p>একাধিক API Key দিলে প্রতি লাইনে একটি করে লিখুন।</p>
+ <textarea id="apiKeys" rows="4" placeholder="YouTube API Key"></textarea>
+ <p>Channel ID (ঐচ্ছিক)</p><input id="channelId" placeholder="UCxxxxxxxx">
+ <button class="red settings-btn" onclick="saveSettings()">Save YouTube Settings</button>
+ <p id="youtubeSaveStatus" class="small-note">API Key বা Channel ID লিখলেই স্বয়ংক্রিয়ভাবে সেভ হবে।</p>
+
+ <h3>✏️ হোমপেজের লেখা পরিবর্তন</h3>
+ <input id="customTitle" placeholder="হোমপেজের শিরোনাম">
+ <textarea id="customText" rows="3" placeholder="হোমপেজের বর্ণনা"></textarea>
+ <button class="red settings-btn" onclick="saveHomeText()">লেখা সেভ করুন</button>
+
+ <h3>☁️ ভিডিও আপলোড</h3>
+ <p class="small-note">ভিডিও Firebase Storage-এ আপলোড হবে এবং ভিডিওর তথ্য Realtime Database-এ সেভ হবে।</p>
+ <input id="uploadTitle" type="text" placeholder="ভিডিওর নাম লিখুন">
+ <label for="videoFile" class="small-note">ভিডিও ফাইল (MP4, WebM ইত্যাদি)</label>
+ <input id="videoFile" type="file" accept="video/*">
+ <label for="thumbnailFile" class="small-note">থাম্বনেইল (ঐচ্ছিক)</label>
+ <input id="thumbnailFile" type="file" accept="image/*">
+ <button class="red settings-btn" id="uploadBtn" onclick="uploadVideo()">ভিডিও আপলোড করুন</button>
+ <progress id="uploadProgress" value="0" max="100" style="width:100%;display:none"></progress>
+ <p id="uploadStatus" class="small-note" aria-live="polite">Firebase স্বয়ংক্রিয়ভাবে সংযোগ হবে।</p>
+ <p class="key-note">আপলোড চালাতে Firebase Console-এ Storage চালু করুন এবং Storage ও Realtime Database-এর নিরাপদ Rules সেট করুন। এই ডেমোতে Authentication যোগ করা নেই; Rules নিরাপদ না করে প্রকাশ্যে ব্যবহার করবেন না।</p>
+ <button onclick="toggleSettings()">Close</button>
+</section>
+
+<nav>
+ <button class="selected" onclick="goHome()"><span>🏠</span>Home</button>
+ <button onclick="quickSearch('Trending Videos')"><span>🔥</span>Explore</button>
+ <button onclick="quickSearch('Bangla Music')"><span>🎵</span>Music</button>
+ <button onclick="toggleSettings()"><span>⚙️</span>Settings</button>
+</nav>
+<div id="miniDock">
+ <button class="miniClose" onclick="closeMini()" aria-label="Close mini player">✕</button>
+ <button class="miniExpand" onclick="restorePlayer()">ফিরে যান</button>
+ <div id="miniFrame"></div>
+</div>
+
+<script>
+"use strict";
+let API_KEYS = [];
+let CHANNEL_ID = "";
+let currentVideo = null;
+let currentTitle = "";
+let currentChannel = "";
+let lastQuery = "Bangla Natok";
+let activeKeyIndex = 0;
+let firebaseApp = null;
+let settingsUnlocked = false;
+
+const FIREBASE_CONFIG = {
+ apiKey: "AIzaSyAbT1hWm-oScezH_xCv4pbaQspuGEzqQqY",
+ authDomain: "sifat-db00f.firebaseapp.com",
+ databaseURL: "https://sifat-db00f-default-rtdb.asia-southeast1.firebasedatabase.app",
+ projectId: "sifat-db00f",
+ storageBucket: "sifat-db00f.firebasestorage.app",
+ messagingSenderId: "799156047909",
+ appId: "1:799156047909:web:7e3c40b2eeb20d6919afcc",
+ measurementId: "G-58JKP0KE93"
+};
+
+
+function $(id){return document.getElementById(id)}
+function loadSavedSettings(){
+ try{API_KEYS=JSON.parse(localStorage.getItem("yt_keys")||"[]");if(!Array.isArray(API_KEYS))API_KEYS=[];}catch(e){API_KEYS=[];}
+ CHANNEL_ID=localStorage.getItem("yt_channel")||"";
+ $("apiKeys").value=API_KEYS.join("\n");$("channelId").value=CHANNEL_ID;
+ $("apiKeys").addEventListener("input",autoSaveYouTubeSettings);
+ $("channelId").addEventListener("input",autoSaveYouTubeSettings);
+ $("customTitle").value=localStorage.getItem("home_title")||"";
+ $("customText").value=localStorage.getItem("home_text")||"";
+ $("heroTitle").textContent=localStorage.getItem("home_title")||"YouTube Entertainment";
+ $("heroText").textContent=localStorage.getItem("home_text")||"আপনার পছন্দের ভিডিও খুঁজুন এবং অ্যাপের ভেতরেই দেখুন!";
+}
+function showPage(page){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ $(page).classList.add("active");$("settings").style.display="none";window.scrollTo(0,0);
+}
+function stopPlayer(){$("iframeContainer").innerHTML="";closeMini();currentVideo=null;}
+function goHome(){
+ if(document.fullscreenElement && document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+ stopPlayer();showPage("homePage");
+}
+function toggleSettings(){
+ const s=$("settings");
+ if(s.style.display==="block"){s.style.display="none";settingsUnlocked=false;return;}
+ if(!settingsUnlocked){
+  const entered=prompt("Settings খুলতে পাসওয়ার্ড দিন:");
+  if(entered!=="674095"){if(entered!==null)alert("পাসওয়ার্ড সঠিক নয়।");return;}
+  settingsUnlocked=true;
+ }
+ s.style.display="block";
+ $("apiKeys").value=API_KEYS.join("\\n");
+ $("channelId").value=CHANNEL_ID;
+ window.scrollTo(0,0);
+}
+let autoSaveTimer=null;
+function autoSaveYouTubeSettings(){
+ clearTimeout(autoSaveTimer);
+ autoSaveTimer=setTimeout(()=>{
+  API_KEYS=$("apiKeys").value.split(/\r?\n/).map(k=>k.trim()).filter(Boolean);
+  CHANNEL_ID=$("channelId").value.trim();
+  localStorage.setItem("yt_keys",JSON.stringify(API_KEYS));
+  localStorage.setItem("yt_channel",CHANNEL_ID);
+  const note=$("youtubeSaveStatus");
+  if(note)note.textContent="✓ পরিবর্তন স্বয়ংক্রিয়ভাবে সেভ হয়েছে";
+ },350);
+}
+function saveSettings(){
+ clearTimeout(autoSaveTimer);
+ API_KEYS=$("apiKeys").value.split(/\r?\n/).map(k=>k.trim()).filter(Boolean);
+ CHANNEL_ID=$("channelId").value.trim();
+ localStorage.setItem("yt_keys",JSON.stringify(API_KEYS));
+ localStorage.setItem("yt_channel",CHANNEL_ID);
+ activeKeyIndex=0;
+ alert("সেটিংস সেভ হয়েছে।");
+ if(API_KEYS.length){toggleSettings();quickSearch("Bangla Natok");}
+}
+function saveHomeText(){
+ const title=$("customTitle").value.trim()||"YouTube Entertainment";
+ const desc=$("customText").value.trim()||"আপনার পছন্দের ভিডিও খুঁজুন এবং অ্যাপের ভেতরেই দেখুন!";
+ localStorage.setItem("home_title",title);localStorage.setItem("home_text",desc);
+ $("heroTitle").textContent=title;$("heroText").textContent=desc;alert("হোমপেজের লেখা সেভ হয়েছে।");
+}
+function quickSearch(q){$("query").value=q;showPage("homePage");searchVideos();}
+async function apiRequest(url){
+ if(!API_KEYS.length)throw new Error("আগে Settings থেকে YouTube API Key দিন।");
+ let lastError="API Error";
+ for(let i=0;i<API_KEYS.length;i++){
+  const index=(activeKeyIndex+i)%API_KEYS.length;
+  const response=await fetch(url+(url.includes("?")?"&":"?")+"key="+encodeURIComponent(API_KEYS[index]));
+  let data={};try{data=await response.json();}catch(e){}
+  if(response.ok){activeKeyIndex=index;return data;}
+  lastError=data.error?.message||("HTTP "+response.status);
+ }
+ throw new Error(lastError);
+}
+async function searchVideos(){
+ const q=$("query").value.trim(),box=$("videos"),message=$("message");
+ if(!q)return;
+ if(!API_KEYS.length){alert("আগে Settings থেকে YouTube API Key দিন।");$("settings").style.display="block";return;}
+ lastQuery=q;message.textContent="";box.innerHTML='<div class="status">ভিডিও খোঁজা হচ্ছে...</div>';
+ try{
+  const params=new URLSearchParams({part:"snippet",q,type:"video",maxResults:"12",safeSearch:"strict"});
+  if(CHANNEL_ID)params.set("channelId",CHANNEL_ID);
+  const data=await apiRequest("https://www.googleapis.com/youtube/v3/search?"+params.toString());
+  box.innerHTML="";
+  if(!data.items?.length){box.innerHTML='<div class="status">ভিডিও পাওয়া যায়নি।</div>';return;}
+  data.items.forEach(item=>{
+   const id=item.id?.videoId;if(!id)return;
+   const title=item.snippet.title,channel=item.snippet.channelTitle;
+   const thumbnail=item.snippet.thumbnails?.medium?.url||item.snippet.thumbnails?.default?.url||"";
+   const card=document.createElement("div");card.className="video";
+   const img=document.createElement("img");img.src=thumbnail;img.alt=title;img.loading="lazy";img.onclick=()=>openVideo(id,title,channel);
+   const h=document.createElement("h4");h.textContent=title;
+   const p=document.createElement("p");p.textContent=channel;
+   const btn=document.createElement("button");btn.textContent="▶ Watch Now";btn.onclick=()=>openVideo(id,title,channel);
+   card.append(img,h,p,btn);box.appendChild(card);
+  });
+ }catch(error){box.innerHTML="";message.textContent="সমস্যা: "+error.message;}
+}
+function createYouTubeFrame(id,title){
+ const iframe=document.createElement("iframe");
+ iframe.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id)+"?autoplay=1&rel=0";
+ iframe.title=title||"YouTube video";iframe.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+ iframe.allowFullscreen=true;iframe.referrerPolicy="strict-origin-when-cross-origin";return iframe;
+}
+function openVideo(id,title,channel){
+ currentVideo=id;currentTitle=title;currentChannel=channel;
+ $("watchTitle").textContent=title;$("channelTitle").textContent=channel;$("watchMeta").textContent="YouTube Video";
+ closeMini();$("iframeContainer").innerHTML="";$("iframeContainer").appendChild(createYouTubeFrame(id,title));
+ showPage("watchPage");loadSuggestions(lastQuery,id);
+}
+async function loadSuggestions(q,exclude){
+ const box=$("suggestions");box.innerHTML='<p class="status">ভিডিও খোঁজা হচ্ছে...</p>';
+ try{
+  const params=new URLSearchParams({part:"snippet",q,type:"video",maxResults:"8",safeSearch:"strict"});
+  if(CHANNEL_ID)params.set("channelId",CHANNEL_ID);
+  const data=await apiRequest("https://www.googleapis.com/youtube/v3/search?"+params.toString());
+  box.innerHTML="";
+  (data.items||[]).filter(x=>x.id?.videoId&&x.id.videoId!==exclude).forEach(item=>{
+   const id=item.id.videoId,title=item.snippet.title,channel=item.snippet.channelTitle;
+   const card=document.createElement("div");card.className="video";
+   const img=document.createElement("img");img.src=item.snippet.thumbnails?.medium?.url||"";img.alt=title;img.loading="lazy";img.onclick=()=>openVideo(id,title,channel);
+   const h=document.createElement("h4");h.textContent=title;
+   const p=document.createElement("p");p.textContent=channel;
+   const b=document.createElement("button");b.textContent="▶ Play";b.onclick=()=>openVideo(id,title,channel);
+   card.append(img,h,p,b);box.appendChild(card);
+  });
+  if(!box.children.length)box.innerHTML='<p class="status">আর কোনো সাজেশন নেই।</p>';
+ }catch(e){box.innerHTML='<p class="status">সাজেশন লোড করা যায়নি।</p>';}
+}
+async function fullscreen(){
+ const player=$("player");
+ try{
+  if(!document.fullscreenElement){if(player.requestFullscreen)await player.requestFullscreen();else alert("এই ব্রাউজারে Fullscreen সমর্থিত নয়।");}
+  else await document.exitFullscreen();
+ }catch(e){alert("Fullscreen চালু করা যায়নি। ব্রাউজারের অনুমতি পরীক্ষা করুন।");}
+}
+function toggleMini(){
+ 
+ const dock=$("miniDock");
+ if(dock.style.display==="block"){restorePlayer();return;}
+ const oldFrame=$("iframeContainer").querySelector("iframe,video");
+ if(!oldFrame)return;
+ // Move the same iframe so playback does not restart.
+ $("miniFrame").appendChild(oldFrame);dock.style.display="block";
+ $("iframeContainer").innerHTML="";
+}
+function restorePlayer(){
+ const frame=$("miniFrame").querySelector("iframe,video");
+ if(frame)$("iframeContainer").appendChild(frame);
+ $("miniDock").style.display="none";
+}
+function closeMini(){
+ $("miniFrame").innerHTML="";$("miniDock").style.display="none";
+}
+function openYouTube(){if(currentVideo)window.open("https://www.youtube.com/watch?v="+encodeURIComponent(currentVideo),"_blank","noopener");}
+async function shareVideo(){
+ 
+ const url="https://www.youtube.com/watch?v="+currentVideo;
+ if(navigator.share){try{await navigator.share({title:currentTitle,url});}catch(e){}}
+ else{try{await navigator.clipboard.writeText(url);alert("লিংক কপি হয়েছে।");}catch(e){prompt("ভিডিও লিংক:",url);}}
+}
+$("query").addEventListener("keydown",e=>{if(e.key==="Enter")searchVideos();});
+
+
+async function loadFirebaseSDK(){
+ const base="https://www.gstatic.com/firebasejs/10.14.1/";
+ async function addScript(name){
+  await new Promise((resolve,reject)=>{
+   const script=document.createElement("script");
+   script.src=base+name;
+   script.onload=resolve;
+   script.onerror=()=>reject(new Error("Firebase SDK লোড হয়নি: "+name));
+   document.head.appendChild(script);
+  });
+ }
+ if(!window.firebase)await addScript("firebase-app-compat.js");
+ if(!firebase.storage)await addScript("firebase-storage-compat.js");
+ if(!firebase.database)await addScript("firebase-database-compat.js");
+ if(!firebase.apps.length)firebaseApp=firebas
